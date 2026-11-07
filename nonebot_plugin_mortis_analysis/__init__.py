@@ -322,12 +322,8 @@ async def bilibili(bot: Bot, event: Event) -> None:
         if not match:
             await send_both(bot, event, MessageSegment.text('未找到有效的 B站直播间编号。'))
             return
-        room_id = match.group(1)
-        room = live.LiveRoom(room_display_id=int(room_id))
-        room_info = (await room.get_room_info())['room_info']
-        title, cover, keyframe = room_info['title'], room_info['cover'], room_info['keyframe']
-        await send_both(bot, event, Message([MessageSegment.image(cover), MessageSegment.image(keyframe),
-                                   MessageSegment.text(f"{GLOBAL_NICKNAME}识别：哔哩哔哩直播，{title}")]))
+        from .delivery import handle_bilibili_live
+        await handle_bilibili_live(bot, event, int(match.group(1)))
         return
     # 专栏识别
     if parsed.path.startswith('/read/'):

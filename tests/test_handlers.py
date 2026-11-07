@@ -73,16 +73,51 @@ class HandlerTests(unittest.IsolatedAsyncioTestCase):
         self.bot.send_group_msg.assert_not_awaited()
 
     async def test_live_query_and_video_query_routing(self):
-        room = Mock(get_room_info=AsyncMock(return_value={'room_info':{
-            'title':'直播','cover':'https://example.com/cover','keyframe':'https://example.com/frame'}}))
-        with patch.object(self.plugin.live,'LiveRoom',return_value=room) as constructor:
-            await self.plugin.bilibili(bot=self.bot,event=self.event('https://live.bilibili.com/123?from=share&x=1'))
-            constructor.assert_called_once_with(room_display_id=123)
         delivery = importlib.import_module(self.plugin.__name__+'.delivery')
+        with patch.object(delivery,'handle_bilibili_live',AsyncMock()) as handler:
+            await self.plugin.bilibili(bot=self.bot,event=self.event('https://live.bilibili.com/123?from=share&x=1'))
+            self.assertEqual(handler.await_args.args[2],123)
         url = 'https://www.bilibili.com/video/BV178xW6cE6G?from=live&source=read'
         with patch.object(delivery,'handle_bilibili_video',AsyncMock()) as handler:
             await self.plugin.bilibili(bot=self.bot,event=self.event(url))
             self.assertEqual(handler.await_args.args[2],url)
+
+    async def test_live_local_images_cleanup_and_text_fallback(self):
+        delivery = importlib.import_module(self.plugin.__name__+'.delivery')
+        common = importlib.import_module(self.plugin.__name__+'.core.common')
+        room = Mock(get_room_info=AsyncMock(return_value={'room_info':{
+            'title':'直播','cover':'https://example.com/cover','keyframe':'','live_status':0}}))
+        paths = []
+        async def download(url, path, **kwargs):
+            Path(path).write_bytes(b'fixture')
+            paths.append(Path(path))
+            return path
+        async def send(**kwargs):
+            message = kwargs['message']
+            for segment in message:
+                if segment.type == 'image':
+                    self.assertTrue(segment.data['file'].startswith('file://'))
+                    self.assertTrue(paths[-1].is_file())
+        self.bot.send_group_msg.side_effect = send
+        with patch.object(self.plugin.live,'LiveRoom',return_value=room), \
+                patch.object(common,'download_img',side_effect=download):
+            await delivery.handle_bilibili_live(self.bot,self.event('test'),123)
+            self.assertFalse(any(p.exists() for p in paths))
+            self.assertIn('未开播',str(self.bot.send_group_msg.await_args))
+            self.bot.send_group_msg.reset_mock()
+            self.bot.send_group_msg.side_effect = [RuntimeError('image rejected'),None]
+            await delivery.handle_bilibili_live(self.bot,self.event('test'),123)
+            self.assertEqual(self.bot.send_group_msg.await_count,2)
+            message = self.bot.send_group_msg.await_args.kwargs['message']
+            self.assertEqual([s.type for s in message],['text'])
+            self.assertIn('https://live.bilibili.com/123',str(message))
+            self.assertFalse(any(p.exists() for p in paths))
+            self.bot.send_group_msg.reset_mock()
+            self.bot.send_group_msg.side_effect = None
+        with patch.object(self.plugin.live,'LiveRoom',return_value=room), \
+                patch.object(common,'download_img',AsyncMock(side_effect=RuntimeError('unavailable'))):
+            await delivery.handle_bilibili_live(self.bot,self.event('test'),123)
+            self.assertEqual([s.type for s in self.bot.send_group_msg.await_args.kwargs['message']],['text'])
 
     async def test_favorite_query_order_and_empty_list(self):
         with patch.object(self.plugin,'get_video_favorite_list_content',AsyncMock(return_value={'medias':[

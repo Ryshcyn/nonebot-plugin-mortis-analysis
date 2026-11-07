@@ -17,6 +17,50 @@ from .share_links import extract_message_links
 from .opus import parse_opus_content
 
 
+async def handle_bilibili_live(bot, event, room_id):
+    """Read live-room metadata and send local images with a text fallback."""
+    import aiohttp
+    from bilibili_api import live
+    from . import send_both
+    from .core.common import CACHE_DIR, download_img
+    info = await asyncio.wait_for(live.LiveRoom(room_display_id=room_id).get_room_info(), timeout=20)
+    room = info.get('room_info') or {}
+    anchor = (info.get('anchor_info') or {}).get('base_info') or {}
+    status = {0:'未开播', 1:'直播中', 2:'轮播中'}.get(room.get('live_status'), '状态未知')
+    lines = [f"{get_store().current()['nickname']}识别：哔哩哔哩直播",
+             str(room.get('title') or '未命名直播间')]
+    if anchor.get('uname'):
+        lines.append('主播：'+str(anchor['uname']))
+    lines.extend([status, f'https://live.bilibili.com/{room_id}'])
+    text = MessageSegment.text('\n'.join(lines))
+    paths, images = [], []
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
+            for url in dict.fromkeys(room.get(key) for key in ('cover','keyframe')):
+                if not isinstance(url, str) or not url.startswith(('http://','https://')):
+                    continue
+                path = CACHE_DIR/(uuid4().hex+'.jpg')
+                paths.append(path)
+                try:
+                    await download_img(url, path=str(path), session=session,
+                                       headers={'Referer':'https://live.bilibili.com/'})
+                    if path.is_file() and path.stat().st_size:
+                        images.append(MessageSegment.image(path.resolve().as_uri()))
+                except Exception as exc:
+                    logger.warning(f'[小睦解析] 直播图片读取失败：{type(exc).__name__}')
+        if images:
+            try:
+                from nonebot.adapters.onebot.v11 import Message
+                await send_both(bot, event, Message(images+[text]))
+                return
+            except Exception as exc:
+                logger.warning(f'[小睦解析] 直播图片发送失败，发送文字信息：{type(exc).__name__}')
+        await send_both(bot, event, text)
+    finally:
+        for path in paths:
+            path.unlink(missing_ok=True)
+
+
 async def handle_bilibili_opus(bot, event, url):
     """读取动态并发送全部正文与图片，为失败和超时返回明确提示。"""
     from . import send_both, send_forward_both, make_node_segment
