@@ -1,129 +1,195 @@
-# 小睦解析 · 多平台视频图文解析与热评长图 · Mortis Analysis
+<div align="center">
+  <a href="https://v2.nonebot.dev/store">
+    <img src="https://raw.githubusercontent.com/A-kirami/nonebot-plugin-template/resources/nbp_logo.png" width="180" height="180" alt="NoneBotPluginLogo">
+  </a>
+  <br>
+  <p>
+    <img src="https://raw.githubusercontent.com/A-kirami/nonebot-plugin-template/resources/NoneBotPlugin.svg" width="240" alt="NoneBotPluginText">
+  </p>
+</div>
 
-`nonebot-plugin-mortis-analysis`
+<div align="center">
 
-适用于 NoneBot2 / OneBot v11 的视频与图文分享解析插件。发送分享链接即可获取作品信息、热门评论和可播放媒体。
+# nonebot-plugin-mortis-analysis
 
-## 功能
+_✨ 小睦解析 · 多平台视频、图文与 GitHub 链接解析插件（平台主题长图 / 热门评论 / B站 AI 总结） ✨_
 
-- **信息长图**：封面、标题、作者、发布时间、点赞、评论、收藏、转发和简介集中展示，热门评论接在简介下方。
-- **按平台配色**：抖音红青、哔哩哔哩蓝粉、小红书红白、快手暖橙、GitHub 暗夜。
-- **B站 AI 总结与番剧支持**：配置 `SESSDATA` 后自动获取 B站 AI 视频总结并展示于长图中；支持番剧（`ep`/`ss`）、移动端链接、消息内嵌 BV 号与 `提取音频` 指令。
-- **GitHub 链接解析**：支持仓库、Issue、Pull Request 与 Release 链接，生成 GitHub 暗夜主题卡片（含 Star/Fork/Issue/状态/语言/标签与评论）。
-- **去重与并发限流**：内置会话级 TTL 去重与并发下载限流，避免群聊连发重复解析或带宽打满；B站音视频流与图集均改为并发下载，长视频按码率自动挑选不超限的最高清晰度流。
-- **解析提示模式**：支持引用回复文案（默认）、OneBot v11 表情回应（`emoji` 模式，减少群聊刷屏）或关闭提示。
-- **细粒度群控**：支持全局平台禁用，也支持在群内按平台单独开关（如 `@机器人 关闭解析 抖音`）。
-- **顺序发送**：B站、抖音和小红书先发送信息长图；图集原图按顺序合并转发，视频单独发送，背景音乐单独发送。
-- **热门评论**：支持头像、点赞、评论表情、评论图片及部分楼中楼。可按群或私聊关闭评论，也可切换文字转发模式。
-- **平台凭据**：通过 NoneBot 环境配置填写 B站 SESSDATA、小红书 Cookie。
-- **视频上限**：默认最多 8 分钟、80 MB。超限只发送作品信息和原链接，不自动压缩、分段或改发群文件。已知时长与文件大小尽早拦截；大小未知时流式下载到上限即停止并清理，时长缺失时使用本地媒体信息复核。
-- **解析控制**：支持全局平台开关、群/私聊解析开关与评论控制。
-- **失败降级**：长图渲染不可用时发送作品文字；评论不可用不阻止发送媒体；下载自动尝试同一媒体的备用地址，单个媒体不可用时继续发送其余内容并提示缺失数量；缺失的计数显示 `—`。
+<a href="./LICENSE">
+  <img src="https://img.shields.io/github/license/Ryshcyn/nonebot-plugin-mortis-analysis.svg" alt="license">
+</a>
+<a href="https://pypi.python.org/pypi/nonebot-plugin-mortis-analysis">
+  <img src="https://img.shields.io/pypi/v/nonebot-plugin-mortis-analysis.svg" alt="pypi">
+</a>
+<img src="https://img.shields.io/badge/python-3.10+-blue.svg" alt="python">
+<a href="https://v2.nonebot.dev/">
+  <img src="https://img.shields.io/badge/nonebot-2.3+-red.svg" alt="nonebot">
+</a>
+<a href="https://github.com/nonebot/adapter-onebot">
+  <img src="https://img.shields.io/badge/adapter-OneBot%20v11-brightgreen.svg" alt="onebot v11">
+</a>
+<a href="https://github.com/Ryshcyn/nonebot-plugin-mortis-analysis/stargazers">
+  <img src="https://img.shields.io/github/stars/Ryshcyn/nonebot-plugin-mortis-analysis.svg?style=social" alt="stars">
+</a>
 
-## 效果示例
+</div>
 
-先回复解析提示，再发送信息长图和原始媒体。点击图片可查看大图。
+---
+
+## 📖 介绍
+
+适用于 **NoneBot2 / OneBot v11** 的多平台视频、图文与 GitHub 分享链接自动解析插件。群聊或私聊中发送分享链接即可自动获取作品信息长图、热门评论、B站 AI 总结以及可播放媒体。
+
+### ✨ 核心特性
+
+- **平台主题信息长图**：封面、标题、作者、发布时间、点赞/评论/收藏/转发数据与简介集中排版，热门评论直接内嵌于长图下方。
+- **按平台专属配色**：哔哩哔哩蓝粉、抖音红青、小红书红白、快手暖橙、GitHub 暗夜。
+- **B站高阶能力**：支持视频/分P（按码率自动挑选不超限的最高清晰度 AVC 流）、**AI 视频总结**、番剧（`ep`/`ss`）、动态、直播间、专栏、收藏夹、移动端链接、消息内嵌 BV 号，以及 `提取音频` 指令。
+- **GitHub 链接解析**：支持仓库、Issue、Pull Request 与 Release 链接，生成暗夜主题卡片（含 Star/Fork/Issue/状态/语言/协议/标签与评论）。
+- **匿名解析与凭据隔离**：抖音、快手匿名可用；小红书 Cookie 仅注入官方 HTTPS 域名，不传给短链或媒体 CDN。
+- **稳定性与防刷屏**：内置会话级 TTL 去重、并发下载限流、分阶段视频上限拦截（默认 8 分钟 / 80 MB，不转码不静默截断）、B站音视频流与图集并发下载。
+- **灵活交互与降级**：支持引用回复文案 / OneBot v11 表情回应（`emoji` 模式）/ 静默模式；支持群级按平台单独开关；长图渲染或单条媒体失败时自动优雅降级。
+
+---
+
+## 🖼️ 效果示例
+
+先回复解析提示，再依次发送信息长图与原始媒体（点击图片可查看大图）：
 
 **群聊发送效果**
 
 ![群聊中依次发送解析提示、作品信息长图和视频](https://raw.githubusercontent.com/Ryshcyn/nonebot-plugin-mortis-analysis/main/assets/examples/chat.png)
 
 | 哔哩哔哩 | 抖音 | 小红书 |
-| --- | --- | --- |
-| <img src="https://raw.githubusercontent.com/Ryshcyn/nonebot-plugin-mortis-analysis/main/assets/examples/bilibili.png" width="280" alt="哔哩哔哩作品信息和热门评论"> | <img src="https://raw.githubusercontent.com/Ryshcyn/nonebot-plugin-mortis-analysis/main/assets/examples/douyin.png" width="280" alt="抖音作品信息和热门评论"> | <img src="https://raw.githubusercontent.com/Ryshcyn/nonebot-plugin-mortis-analysis/main/assets/examples/xiaohongshu.png" width="280" alt="小红书作品信息和热门评论"> |
+| :---: | :---: | :---: |
+| <img src="https://raw.githubusercontent.com/Ryshcyn/nonebot-plugin-mortis-analysis/main/assets/examples/bilibili.png" width="260" alt="哔哩哔哩作品信息和热门评论"> | <img src="https://raw.githubusercontent.com/Ryshcyn/nonebot-plugin-mortis-analysis/main/assets/examples/douyin.png" width="260" alt="抖音作品信息和热门评论"> | <img src="https://raw.githubusercontent.com/Ryshcyn/nonebot-plugin-mortis-analysis/main/assets/examples/xiaohongshu.png" width="260" alt="小红书作品信息和热门评论"> |
 
-## 平台支持
+---
+
+## 🌐 平台支持
 
 | 平台 | 作品与媒体 | 信息长图与评论 | 访问方式 |
 | --- | --- | --- | --- |
-| 哔哩哔哩 | 视频、分P（含按需 `提取音频`）；另支持番剧、动态、直播信息、专栏、收藏夹 | 视频/番剧支持长图、热门评论与 AI 总结 | 公开内容可匿名；AI 总结等部分功能需 SESSDATA |
-| 抖音 | 视频、图集、实况图、背景音乐 | 平台主题长图、可用热评 | 匿名访问，无需填写登录 Cookie |
-| 小红书 | 视频、图文笔记、实况图 | 平台主题长图、页面可用评论 | 匿名或配置 Cookie；完整分享链接需保留 xsec_token |
-| 快手 | 短视频、图集 | 暖橙主题长图 | 匿名访问 |
-| GitHub | 仓库、Issue、Pull Request、Release | 暗夜主题卡片、Issue/PR 评论 | 公开内容可匿名；可选配置 GitHub Token 提高速率上限 |
-| 网易云音乐 | 音乐分享 | 音乐信息与音频 | 部分解析依赖第三方公开接口 |
+| **哔哩哔哩** | 视频、分P（含按需 `提取音频`）；番剧、动态、直播、专栏、收藏夹 | 视频/番剧支持长图、热评与 AI 总结 | 公开内容可匿名；AI 总结等部分功能需 `SESSDATA` |
+| **抖音** | 视频、图集、实况图、背景音乐 | 红青主题长图、可用热评 | 匿名访问，无需登录 Cookie |
+| **小红书** | 视频、图文笔记、实况图 | 红白主题长图、页面可用评论 | 匿名或配置 Cookie；分享链接保留 `xsec_token` |
+| **快手** | 短视频、图集 | 暖橙主题长图 | 匿名访问 |
+| **GitHub** | 仓库、Issue、Pull Request、Release | 暗夜主题卡片、Issue/PR 评论 | 公开内容可匿名；可选配置 Token 提高速率上限 |
+| **网易云音乐** | 音乐分享 | 音乐信息与音频 | 部分解析依赖第三方公开接口 |
 
-网站接口、地区、登录状态及平台风控会影响可用性；本插件不处理验证码或付费授权。
+> 网站接口、地区、登录状态及平台风控会影响可用性；本插件不处理验证码或付费授权。
 
-## 环境与安装
+---
 
-- Python 3.10 或以上、NoneBot2、OneBot v11 适配器。
-- 系统安装 FFmpeg、Chromium、中文字体和 Node.js。
-- 消息平台需支持 OneBot v11 的图片、视频与合并转发接口。
+## 💿 安装
 
-在已创建的 NoneBot 项目目录中，通过 NB-CLI 安装：
+### 环境要求
+- Python 3.10+、NoneBot2（2.3+）、OneBot v11 适配器（支持图片、视频与合并转发接口）
+- 系统安装 **FFmpeg**、**Chromium**、**中文字体** 和 **Node.js**
 
-```sh
+<details open>
+<summary>使用 nb-cli 安装（推荐）</summary>
+
+在 NoneBot2 项目的根目录下打开命令行，输入以下指令即可安装：
+
+```bash
 nb plugin install nonebot-plugin-mortis-analysis
 ```
 
-也可以使用 pip：
+</details>
 
-```sh
+<details>
+<summary>使用包管理器安装</summary>
+
+在 NoneBot2 项目的插件目录下，打开命令行，根据你使用的包管理器，输入相应的安装命令：
+
+<details>
+<summary>pip</summary>
+
+```bash
 pip install nonebot-plugin-mortis-analysis
 ```
 
-使用 pip 安装时，将模块加入机器人项目 `pyproject.toml` 已有的插件列表：
+</details>
+<details>
+<summary>uv</summary>
+
+```bash
+uv add nonebot-plugin-mortis-analysis
+```
+
+</details>
+<details>
+<summary>poetry</summary>
+
+```bash
+poetry add nonebot-plugin-mortis-analysis
+```
+
+</details>
+
+打开 NoneBot2 项目根目录下的 `pyproject.toml` 文件，在 `[tool.nonebot]` 部分追加写入：
 
 ```toml
-[tool.nonebot]
 plugins = ["nonebot_plugin_mortis_analysis"]
 ```
 
+</details>
 
+---
 
-## 配置
+## ⚙️ 配置
 
-在机器人项目的私有 `.env` 文件中按下表填写配置。配置也接受原有 `MORTIS_RESOLVER_` 前缀；同时填写时优先使用 `MORTIS_ANALYSIS_`。
+在 NoneBot2 项目的 `.env` 文件中添加下表中的**可选配置**（零配置即可加载运行；同时兼容旧前缀 `MORTIS_RESOLVER_*`，优先使用 `MORTIS_ANALYSIS_*`）：
 
-| 环境变量 | 默认值 | 含义 |
-| --- | --- | --- |
-| `MORTIS_ANALYSIS_ENABLED` | `true` | 全局启用解析 |
-| `MORTIS_ANALYSIS_PARSE_NOTICE` | `小睦将为你解析～` | 引用原消息的解析提示语；设为空字符串可关闭提示 |
-| `MORTIS_ANALYSIS_NOTICE_MODE` | `text` | 解析提示模式：`text`（引用文案）、`emoji`（贴表情回应，不支持时回退文案）、`off`（静默） |
-| `MORTIS_ANALYSIS_NOTICE_EMOJI_ID` | `124` | `emoji` 模式下贴给原消息的 QQ 表情 ID |
-| `MORTIS_ANALYSIS_NICKNAME` | `小睦解析` | 长图署名 |
-| `MORTIS_ANALYSIS_HOT_COMMENT_COUNT` | `5` | 热评条数，0–10；0 表示不展示评论 |
-| `MORTIS_ANALYSIS_VIDEO_MAX_DURATION` | `480` | 视频时长上限，单位秒；各平台统一使用 |
-| `MORTIS_ANALYSIS_VIDEO_MAX_SIZE_MB` | `80` | 视频大小上限，单位 MB |
-| `MORTIS_ANALYSIS_DEDUPE_SECONDS` | `60` | 同一会话内相同链接的去重窗口（秒），`0` 表示关闭去重 |
-| `MORTIS_ANALYSIS_CONCURRENCY` | `3` | 同时进行媒体下载/合并的最大并发任务数（1–16） |
-| `MORTIS_ANALYSIS_BILI_AI_SUMMARY` | `true` | 配置 B站 `SESSDATA` 后是否在长图中展示 AI 总结 |
-| `MORTIS_ANALYSIS_SEND_LIVE_PHOTO` | `true` | 存在实况图（Live Photo）时是否附带发送 |
-| `MORTIS_ANALYSIS_BILI_SESSDATA` | 空 | 只填 SESSDATA 值 |
-| `MORTIS_ANALYSIS_XHS_CK` | 空 | 小红书完整 Cookie 请求头值 |
-| `MORTIS_ANALYSIS_GITHUB_TOKEN` | 空 | 可选 GitHub Personal Access Token（提高 API 速率上限） |
-| `HTMLRENDER_BROWSER_EXECUTABLE_PATH` | htmlrender 默认值 | 系统 Chromium 路径 |
+| 配置项 | 必填 | 默认值 | 说明 |
+| :--- | :---: | :---: | :--- |
+| `MORTIS_ANALYSIS_ENABLED` | 否 | `true` | 全局启用解析 |
+| `MORTIS_ANALYSIS_PARSE_NOTICE` | 否 | `小睦将为你解析～` | 引用原消息的解析提示语；设为空字符串可关闭提示 |
+| `MORTIS_ANALYSIS_NOTICE_MODE` | 否 | `text` | 解析提示模式：`text`（引用文案）、`emoji`（贴表情回应，不支持时回退文案）、`off`（静默） |
+| `MORTIS_ANALYSIS_NOTICE_EMOJI_ID` | 否 | `124` | `emoji` 模式下贴给原消息的 QQ 表情 ID |
+| `MORTIS_ANALYSIS_NICKNAME` | 否 | `小睦解析` | 长图署名 |
+| `MORTIS_ANALYSIS_HOT_COMMENT_COUNT` | 否 | `5` | 热评条数（`0`–`10`，`0` 表示不展示评论） |
+| `MORTIS_ANALYSIS_VIDEO_MAX_DURATION` | 否 | `480` | 视频时长上限（秒），各平台统一使用 |
+| `MORTIS_ANALYSIS_VIDEO_MAX_SIZE_MB` | 否 | `80` | 视频大小上限（MB，范围 `1`–`100`） |
+| `MORTIS_ANALYSIS_DEDUPE_SECONDS` | 否 | `60` | 同一会话内相同链接的去重窗口（秒，`0` 表示关闭） |
+| `MORTIS_ANALYSIS_CONCURRENCY` | 否 | `3` | 同时进行媒体下载/合并的最大并发数（`1`–`16`） |
+| `MORTIS_ANALYSIS_BILI_AI_SUMMARY` | 否 | `true` | 配置 B站 `SESSDATA` 后是否在长图中展示 AI 总结 |
+| `MORTIS_ANALYSIS_SEND_LIVE_PHOTO` | 否 | `true` | 存在实况图（Live Photo）时是否附带发送 |
+| `MORTIS_ANALYSIS_BILI_SESSDATA` | 否 | 空 | B站 `SESSDATA` 值 |
+| `MORTIS_ANALYSIS_XHS_CK` | 否 | 空 | 小红书完整 Cookie 请求头值 |
+| `MORTIS_ANALYSIS_GITHUB_TOKEN` | 否 | 空 | 可选 GitHub Token（提高 API 速率上限） |
+| `GLOBAL_RESOLVE_CONTROLLER` | 否 | 空 | 逗号分隔的全局禁用平台名：`bilibili,dy,xiaohongshu,kuaishou,github,netease` |
+| `HTMLRENDER_BROWSER_EXECUTABLE_PATH` | 否 | 默认值 | 系统 Chromium 路径 |
 
-兼容配置项：`BILI_SESSDATA`、`XHS_CK`、`R_GLOBAL_NICKNAME` 分别作为对应带 `MORTIS_ANALYSIS_` 前缀配置的后备值。`GLOBAL_RESOLVE_CONTROLLER` 可用逗号分隔处理器名禁用平台，取值为 `bilibili,dy,xiaohongshu,kuaishou,github,netease`。
+> 兼容旧配置项：`BILI_SESSDATA`、`XHS_CK`、`R_GLOBAL_NICKNAME` 分别作为对应带 `MORTIS_ANALYSIS_` 前缀配置的后备值。修改 `.env` 后重启机器人生效。
 
-配置在插件加载时从 NoneBot 读取，修改 `.env` 后重启机器人生效。插件不要求配置登录凭据即可加载。
+---
 
-小红书 Cookie 仅注入官方 HTTPS 域名会话，不传给短链或媒体 CDN。
+## 🎉 使用
 
-## 管理指令
+### 自动解析
+在群聊或私聊中直接发送受支持平台的分享链接、卡片或 B站 BV 号即可自动解析。
 
-群管理、群主或机器人主人可使用以下指令；在群内先 @机器人：
+### 指令表
 
-| 指令 | 作用 |
-| --- | --- |
-| `开启解析 [平台]` / `关闭解析 [平台]` | 控制当前群或私聊的总开关，或单独开关某个平台（如 `关闭解析 抖音`、`开启解析 github`） |
-| `查看解析状态` | 查看当前会话的总开关、热评模式及各平台开关状态 |
-| `提取音频 <B站链接/BV号>` | 单独提取 B站视频音频（也支持别名 `bm` 或回复含链接消息） |
-| `开启评论` / `关闭评论` | 控制当前群或私聊的评论 |
-| `切换评论模式` | 切换长图评论和文字合并转发 |
-| `查看关闭解析` | 主人查看停用列表 |
-| `重载评论模板` | 主人重载文字模式配套的独立评论模板 |
+| 指令 | 权限 | 需要@ | 范围 | 说明 |
+| :--- | :---: | :---: | :---: | :--- |
+| `开启解析 [平台]` | 群管/群主/主人 | 是 | 群聊/私聊 | 开启当前会话解析，或单独开启某平台（如 `开启解析 github`） |
+| `关闭解析 [平台]` | 群管/群主/主人 | 是 | 群聊/私聊 | 关闭当前会话解析，或单独关闭某平台（如 `关闭解析 抖音`） |
+| `查看解析状态` | 群管/群主/主人 | 是 | 群聊/私聊 | 查看当前会话的总开关、热评模式及各平台开关状态 |
+| `开启评论` / `关闭评论` | 群管/群主/主人 | 是 | 群聊/私聊 | 控制当前会话是否抓取并展示热门评论 |
+| `切换评论模式` | 群管/群主/主人 | 是 | 群聊/私聊 | 在【信息长图内嵌评论】与【文字合并转发】之间切换 |
+| `提取音频 <B站链接/BV号>` | 所有人 | 否 | 群聊/私聊 | 单独提取 B站视频音频（别名 `bm`，支持回复含链接消息） |
+| `查看关闭解析` | 主人 | 否 | 群聊/私聊 | 私信查看停用解析的会话列表 |
+| `重载评论模板` | 主人 | 否 | 群聊/私聊 | 重载文字模式配套的独立评论模板 |
 
-信息长图模板为包内 `card.html`；自定义配色位于 `card.py`。
+---
 
-## 数据与部署
+## 📦 数据持久化与开发
 
-所有插件写入的文件由 `nonebot-plugin-localstore` 管理：配置目录存放自定义评论模板，数据目录存放解析/评论开关，缓存目录存放临时媒体。可使用 localstore 的 `LOCALSTORE_USE_CWD` 或 `LOCALSTORE_PLUGIN_DATA_DIR`、`LOCALSTORE_PLUGIN_CONFIG_DIR`、`LOCALSTORE_PLUGIN_CACHE_DIR` 配置持久化路径。容器部署需要持久化这些目录。
+所有插件写入的文件均由 `nonebot-plugin-localstore` 管理（可通过 `LOCALSTORE_USE_CWD` 或 `LOCALSTORE_PLUGIN_*_DIR` 配置目录，容器部署建议持久化）。
 
-从源码开发或验证：
-
-```sh
+```bash
 python -m pip install -e '.[dev]'
 python -m unittest discover -s tests -v
 python scripts/check_package.py
@@ -131,7 +197,8 @@ python -m build
 python -m twine check --strict dist/*
 ```
 
-## 许可证
+---
 
-本项目采用 [MulanPSL-2.0](https://github.com/Ryshcyn/nonebot-plugin-mortis-analysis/blob/main/LICENSE)。平台名称和图标仅用于标识内容来源。
+## 📄 许可证
 
+本项目采用 [MulanPSL-2.0](./LICENSE) 开源许可证。平台名称和图标仅用于标识内容来源。
