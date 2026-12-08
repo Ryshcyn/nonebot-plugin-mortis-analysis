@@ -225,6 +225,24 @@ def split_and_strip(text, sep=None) -> List[str]:
 # ==================== 评论配置持久化工具 ====================
 COMMENT_SHUTDOWN_LIST_NAME = "comment_shutdown_list.json"
 COMMENT_MODE_MAP_NAME = "comment_mode_map.json"
+PLATFORM_SHUTDOWN_MAP_NAME = "platform_shutdown_map.json"
+
+
+def load_platform_shutdown_map() -> Dict[str, List[str]]:
+    """读取各群/私聊单独禁用的平台列表"""
+    data_file = control_file(PLATFORM_SHUTDOWN_MAP_NAME)
+    if not data_file.exists():
+        data_file.write_text(json.dumps({}))
+    raw = json.loads(data_file.read_text())
+    if not isinstance(raw, dict):
+        return {}
+    return {str(k): [str(p) for p in v] for k, v in raw.items() if isinstance(v, list)}
+
+
+def save_platform_shutdown_map(platform_map: Dict[str, List[str]]):
+    """保存各群/私聊单独禁用的平台列表"""
+    data_file = control_file(PLATFORM_SHUTDOWN_MAP_NAME)
+    data_file.write_text(json.dumps(platform_map, ensure_ascii=False, indent=2))
 
 def load_or_initialize_comment_list() -> List[Any]:
     """读取关闭评论的名单"""

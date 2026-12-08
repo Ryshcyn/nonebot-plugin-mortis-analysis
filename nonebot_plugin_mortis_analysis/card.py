@@ -18,7 +18,9 @@ ROOT = Path(__file__).resolve().parent
 THEMES = {
     'bilibili': dict(label='哔哩哔哩 · 蓝粉', base='#14212f', text='#f0f5fa', muted='#a4b5c7', accent='#fb78ae', edge='#ffffff26', panel='#ffffff07', glow1='#256ca34a', glow2='#a1366b38'),
     'douyin': dict(label='抖音 · 红青', base='#15161d', text='#f0f1f5', muted='#a3a7b1', accent='#fe2c55', edge='#ffffff26', panel='#ffffff08', glow1='#9e244a50', glow2='#1b9d9b40'),
+    'kuaishou': dict(label='快手 · 暖橙', base='#281d18', text='#fff4e9', muted='#c3aa98', accent='#ff8847', edge='#ffdfc326', panel='#fff2dc08', glow1='#a54e204a', glow2='#8c58252e'),
     'xiaohongshu': dict(label='小红书 · 红白', base='#fff9f9', text='#292125', muted='#796970', accent='#ed3151', edge='#af6a7b30', panel='#ffffff88', glow1='#ffdbdf7a', glow2='#ffe5e950'),
+    'github': dict(label='GitHub · 暗夜', base='#0d1117', text='#e6edf3', muted='#8b949e', accent='#58a6ff', edge='#30363d', panel='#161b22cc', glow1='#1f6feb33', glow2='#8957e529'),
 }
 PATHS = {
     'platform': '<path d="m7 2 3 4m10-4-3 4M4 7h20a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><path d="M8 12v4m12-4v4m-9 3h6"/>',
@@ -29,10 +31,16 @@ PATHS = {
 }
 ICONS = {key: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+('28 26' if key=='platform' else '24 24')+'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>' for key, path in PATHS.items()}
 
-PLATFORM_NAMES = {'bilibili':'哔哩哔哩', 'douyin':'抖音', 'xiaohongshu':'小红书'}
-REFERERS = {'bilibili':'https://www.bilibili.com/', 'douyin':'https://www.douyin.com/', 'xiaohongshu':'https://www.xiaohongshu.com/'}
-ASSET_DOMAINS = ('hdslb.com','biliimg.com','douyinpic.com','byteimg.com','douyincdn.com','xhscdn.com','xiaohongshu.com','pstatp.com','snssdk.com','ibytedtos.com','bytegoofy.com')
+PLATFORM_NAMES = {'bilibili':'哔哩哔哩', 'douyin':'抖音', 'xiaohongshu':'小红书', 'kuaishou':'快手', 'github':'GitHub'}
+REFERERS = {'bilibili':'https://www.bilibili.com/', 'douyin':'https://www.douyin.com/', 'xiaohongshu':'https://www.xiaohongshu.com/', 'kuaishou':'https://www.kuaishou.com/', 'github':'https://github.com/'}
+ASSET_DOMAINS = (
+    'hdslb.com','biliimg.com','douyinpic.com','byteimg.com','douyincdn.com',
+    'xhscdn.com','xiaohongshu.com','pstatp.com','snssdk.com','ibytedtos.com','bytegoofy.com',
+    'kwimgs.com','yximgs.com','kuaishou.com',
+    'avatars.githubusercontent.com','opengraph.githubassets.com','raw.githubusercontent.com','user-images.githubusercontent.com',
+)
 RENDER_LIMIT = asyncio.Semaphore(2)
+_JINJA_ENV = Environment(loader=FileSystemLoader(ROOT), autoescape=select_autoescape(['html']))
 
 def number(value):
     if value is None:
@@ -139,19 +147,32 @@ async def render_card(data):
         platform = data.get('platform', 'bilibili')
         theme = THEMES.get(platform, THEMES['douyin'])
         stats = data.get('stats') or {}
-        metrics = [dict(icon=i,label=l,value=number(stats.get(k))) for i,l,k in [('heart','点赞','like'),('comment','评论','reply'),('star','收藏','favorite'),('share','转发','share')]]
+        custom_metrics = data.get('custom_metrics')
+        if isinstance(custom_metrics, list) and custom_metrics:
+            metrics = [
+                dict(
+                    icon=m.get('icon', 'star'),
+                    label=str(m.get('label', '')),
+                    value=m.get('value') if isinstance(m.get('value'), str) else number(m.get('value')),
+                )
+                for m in custom_metrics[:4]
+            ]
+        else:
+            metrics = [dict(icon=i,label=l,value=number(stats.get(k))) for i,l,k in [('heart','点赞','like'),('comment','评论','reply'),('star','收藏','favorite'),('share','转发','share')]]
         seconds = max(0, int(data.get('duration') or 0))
         description = str(data.get('desc') or '').strip()
+        ai_summary = str(data.get('ai_summary') or '').strip()
+        extra_tags = [str(tag).strip() for tag in (data.get('extra_tags') or []) if str(tag).strip()]
         data.setdefault('comments', [])
         data.setdefault('brand', '小睦解析')
         data.setdefault('fetched_at', datetime.now(ZoneInfo('Asia/Shanghai')).strftime('%Y-%m-%d %H:%M'))
         data.setdefault('show_comments', True)
-        env = Environment(loader=FileSystemLoader(ROOT), autoescape=select_autoescape(['html']))
-        html = env.get_template('card.html').render(
+        html = _JINJA_ENV.get_template('card.html').render(
             data=data, theme=theme, theme_note='', icons=ICONS, comments=comments,
             platform_name=PLATFORM_NAMES.get(platform, platform), cover=cover, avatar=avatar,
-            metrics=metrics, duration=f'{seconds//60:02d}:{seconds%60:02d}',
+            metrics=metrics, duration=f'{seconds//60:02d}:{seconds%60:02d}' if seconds > 0 else '',
             published=date(data.get('timestamp')), description='' if description in ('','-') else description,
+            ai_summary=ai_summary, extra_tags=extra_tags,
             views=number(stats.get('view')), coins=number(stats.get('coin')), danmaku=number(stats.get('danmaku')))
         return await html_to_pic(html=html, viewport={'width':760, 'height':1000})
 

@@ -18,9 +18,12 @@ class HandlerTests(unittest.IsolatedAsyncioTestCase):
         original = Path.cwd()
         try:
             os.chdir(cls.directory.name)
-            nonebot.init(driver='~fastapi', _env_file=None, localstore_use_cwd=True, log_level='WARNING')
+            try:
+                nonebot.get_driver()
+            except ValueError:
+                nonebot.init(driver='~fastapi', _env_file=None, localstore_use_cwd=True, log_level='WARNING')
             name = os.environ.get('HANDLER_PLUGIN', 'nonebot_plugin_mortis_analysis')
-            assert nonebot.load_plugin(name)
+            assert nonebot.get_plugin(name) or nonebot.load_plugin(name)
             cls.plugin = importlib.import_module(name)
         finally:
             os.chdir(original)
